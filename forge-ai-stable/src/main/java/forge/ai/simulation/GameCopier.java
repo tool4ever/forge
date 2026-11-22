@@ -238,7 +238,7 @@ public class GameCopier {
             Card newCard = map.map(origHostCard);
             SpellAbility newSa = null;
             if (origSa.isSpell()) {
-                newSa = findSAInCard(origSa, newCard);
+                newSa = GameSimulator.saMatcher(newCard.getAllSpellAbilities(), origSa.getDescription());
             }
             if (newSa != null) {
                 newSa.setActivatingPlayer(map.map(origSa.getActivatingPlayer()));
@@ -473,7 +473,7 @@ public class GameCopier {
                 for (SpellAbility sa : c.getAllSpellAbilities()) {
                     int active = sa.getActivationsThisTurn();
                     if (sa.isPwAbility() && active > 0) {
-                        SpellAbility newSa = findSAInCard(sa, newCard);
+                        SpellAbility newSa = GameSimulator.saMatcher(newCard.getAllSpellAbilities(), sa.getDescription());
                         if (newSa != null) {
                             for (int i = 0; i < active; i++) {
                                 newCard.addAbilityActivated(newSa);
@@ -532,16 +532,6 @@ public class GameCopier {
         } else {
             zoneOwner.getZone(zone).add(newCard);
         }
-    }
-
-    private static SpellAbility findSAInCard(SpellAbility sa, Card c) {
-        String saDesc = sa.getDescription();
-        for (SpellAbility cardSa : c.getAllSpellAbilities()) {
-            if (saDesc.equals(cardSa.getDescription())) {
-                return cardSa;
-            }
-        }
-        return null;
     }
 
     private class CopiedGameObjectMap implements IEntityMap {

@@ -153,7 +153,7 @@ public class GameSimulator {
         return result;
     }
 
-    private SpellAbility saMatcher(Iterable<SpellAbility> candidates, String desc) {
+    public static SpellAbility saMatcher(Iterable<SpellAbility> candidates, String desc) {
         // first pass for accuracy (spells with alternative costs)
         for (SpellAbility cSa : candidates) {
             if (desc.equals(cSa.getDescription())) {
