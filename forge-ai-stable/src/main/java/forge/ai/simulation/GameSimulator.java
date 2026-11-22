@@ -153,9 +153,10 @@ public class GameSimulator {
         return result;
     }
 
-    private SpellAbility saMatcher(Iterable<SpellAbility> candidates, String desc) {
+    public static SpellAbility saMatcher(Iterable<SpellAbility> candidates, String desc) {
         // first pass for accuracy (spells with alternative costs)
         for (SpellAbility cSa : candidates) {
+            // TODO could try to compare by index too in case a card has two identical SA, but doesn't seem worth the overhead
             if (desc.equals(cSa.getDescription())) {
                 return cSa;
             }
