@@ -23,6 +23,7 @@ import com.google.common.collect.Maps;
 import forge.*;
 import forge.CardStorageReader.ProgressObserver;
 import forge.ai.AiProfileUtil;
+import forge.card.CardEdition;
 import forge.card.CardRulesPredicates;
 import forge.card.SetExclusions;
 import forge.card.CardType;
