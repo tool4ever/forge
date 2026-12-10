@@ -312,7 +312,8 @@ public class GameCopier {
             if (card.isAttachedToEntity()) {
                 final GameEntity host = card.getEntityAttachedTo();
                 // A phased-out attachment can still point to a token that ceased to exist.
-                final GameEntity copiedHost = gameObjectMap.map(host);
+                final GameEntity copiedHost = card.isPhasedOut() && host instanceof Card
+                        ? cardMap.get(host) : gameObjectMap.map(host);
                 if (copiedHost != null) {
                     otherCard.setEntityAttachedTo(copiedHost);
                     copiedHost.addAttachedCard(otherCard);
