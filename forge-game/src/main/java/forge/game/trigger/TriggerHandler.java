@@ -43,7 +43,6 @@ import io.sentry.Sentry;
 public class TriggerHandler {
     private final Set<TriggerType> suppressedModes = EnumSet.noneOf(TriggerType.class);
     private boolean allSuppressed = false;
-    private final Object activeTriggersLock = new Object();
     private final List<Trigger> activeTriggers = new ArrayList<>();
 
     private final List<Trigger> delayedTriggers = new ArrayList<>();
@@ -207,35 +206,31 @@ public class TriggerHandler {
         if (collect) {
             collectTriggerForWaiting();
         }
-        synchronized (activeTriggersLock) {
-            activeTriggers.clear();
-            game.forEachCardInGame(c -> {
-                for (final Trigger t : c.getTriggers()) {
-                    if (c.isInPlay() && lastStateBattlefield != null && !lastStateBattlefield.contains(c) && t.looksBackInTime()) {
-                        continue;
-                    }
-                    if (isTriggerActive(t)) {
-                        activeTriggers.add(t);
-                    }
+        activeTriggers.clear();
+        game.forEachCardInGame(c -> {
+            for (final Trigger t : c.getTriggers()) {
+                if (c.isInPlay() && lastStateBattlefield != null && !lastStateBattlefield.contains(c) && t.looksBackInTime()) {
+                    continue;
                 }
-                return true;
-            });
-        }
+                if (isTriggerActive(t)) {
+                    activeTriggers.add(t);
+                }
+            }
+            return true;
+        });
     }
 
     public final void clearActiveTriggers(final Card c, Zone zoneFrom) {
-        synchronized (activeTriggersLock) {
-            final List<Trigger> toBeRemoved = Lists.newArrayList();
+        final List<Trigger> toBeRemoved = Lists.newArrayList();
 
-            for (Trigger t : activeTriggers) {
-                // Clear if no ZoneFrom, or not coming from the TriggerZone
-                if (c.getId() == t.getHostCard().getId() && (!c.getTriggers().contains(t) || !t.zonesCheck(zoneFrom))) {
-                    toBeRemoved.add(t);
-                }
+        for (Trigger t : activeTriggers) {
+            // Clear if no ZoneFrom, or not coming from the TriggerZone
+            if (c.getId() == t.getHostCard().getId() && (!c.getTriggers().contains(t) || !t.zonesCheck(zoneFrom))) {
+                toBeRemoved.add(t);
             }
-
-            activeTriggers.removeAll(toBeRemoved);
         }
+
+        activeTriggers.removeAll(toBeRemoved);
     }
 
     public final void registerActiveTrigger(final Card c, final boolean onlyExtrinsic) {
@@ -255,13 +250,11 @@ public class TriggerHandler {
     }
 
     public final boolean registerOneTrigger(final Trigger t) {
-        synchronized (activeTriggersLock) {
-            if (isTriggerActive(t)) {
-                activeTriggers.add(t);
-                return true;
-            }
-            return false;
+        if (isTriggerActive(t)) {
+            activeTriggers.add(t);
+            return true;
         }
+        return false;
     }
 
     public final void runTrigger(final TriggerType mode, final Map<AbilityKey, Object> runParams, boolean holdTrigger) {
@@ -287,7 +280,7 @@ public class TriggerHandler {
 
     private void runStateTrigger(final Map<AbilityKey, Object> runParams) {
         final TriggerWaiting wt = new TriggerWaiting(TriggerType.Always, runParams);
-        for (final Trigger t : getActiveTriggersSnapshot()) {
+        for (final Trigger t: Lists.newArrayList(activeTriggers)) {
             if (canRunTrigger(t, wt)) {
                 runSingleTrigger(t, wt, null);
             }
@@ -322,7 +315,7 @@ public class TriggerHandler {
         boolean checkStatics = false;
 
         // Static ones should happen first
-        for (final Trigger t : getActiveTriggersSnapshot()) {
+        for (final Trigger t : Lists.newArrayList(activeTriggers)) {
             if (t.isStatic() && canRunTrigger(t, wt)) {
                 int trigAmt = 1 + StaticAbilityPanharmonicon.handlePanharmonicon(game, t, runParams);
                 for (int i = 0; i < trigAmt; ++i) {
@@ -346,7 +339,7 @@ public class TriggerHandler {
         }
 
         final boolean wasCollected = wt.getTriggers() != null;
-        final Iterable<Trigger> triggers = wasCollected ? wt.getTriggers() : getActiveTriggersSnapshot();
+        final Iterable<Trigger> triggers = wasCollected ? wt.getTriggers() : activeTriggers;
 
         // the trigger will be ordered later in MagicStack
         for (final Trigger t : triggers) {
@@ -405,12 +398,10 @@ public class TriggerHandler {
             return false; // Host card isn't where it needs to be.
         }
 
-        synchronized (activeTriggersLock) {
-            for (Trigger t : activeTriggers) {
-                // If an ID that matches this ID is already active, don't add it
-                if (regtrig.getId() == t.getId()) {
-                    return false;
-                }
+        for (Trigger t : this.activeTriggers) {
+            // If an ID that matches this ID is already active, don't add it
+            if (regtrig.getId() == t.getId()) {
+                return false;
             }
         }
 
@@ -611,16 +602,9 @@ public class TriggerHandler {
     public List<Trigger> getActiveTrigger(final TriggerType mode, final Map<AbilityKey, Object> runParams) {
         return getActiveTrigger(new TriggerWaiting(mode, runParams));
     }
-
-    private List<Trigger> getActiveTriggersSnapshot() {
-        synchronized (activeTriggersLock) {
-            return new ArrayList<>(activeTriggers);
-        }
-    }
-
     private List<Trigger> getActiveTrigger(final TriggerWaiting wt) {
         List<Trigger> trigger = Lists.newArrayList();
-        for (final Trigger t : getActiveTriggersSnapshot()) {
+        for (final Trigger t : activeTriggers) {
             if (canRunTrigger(t, wt)) {
                 trigger.add(t);
             }
