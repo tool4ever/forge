@@ -795,6 +795,10 @@ public class ComputerUtilMana {
                     saExcludeList.add(saPayment);
                     continue;
                 }
+                if (test && !hasFreeSourceForActivationCost(saPayment, sourcesForShards)) {
+                    saExcludeList.add(saPayment);
+                    continue;
+                }
                 // A Signet-like source is about to be activated: float the mana for its own cost first,
                 // from a source the remaining cost can spare, so that its cost payment doesn't grab a
                 // land that's needed for a colored shard.
@@ -905,7 +909,8 @@ public class ComputerUtilMana {
         List<SpellAbility> required = null;
         for (final SpellAbility ma : shardProducers) {
             final int amount = manaPerCard != null ? manaPerCard.get(ma.getHostCard()) : ma.totalAmountOfManaGenerated(sa, true);
-            if (amount < 2) {
+            // a color fixer adds no mana beyond its cost, so Crystal Quarry's five mana don't make it required
+            if (amount < 2 || onlyFixesColor(ma)) {
                 continue;
             }
             if (manaPerCard == null) {
@@ -2094,6 +2099,17 @@ public class ComputerUtilMana {
         final int amount = AbilityUtils.calculateAmount(ma.getHostCard(), ma.getParamOrDefault("Amount", "1"), ma);
         final int produced = mp.isComboMana() ? amount : mp.getOrigProduced().split(" ").length * amount;
         return produced >= manaCost.getCMC();
+    }
+
+    // a test payment only charges a filter's cost to the rest, so check that another free source can pay it
+    private static boolean hasFreeSourceForActivationCost(final SpellAbility filter, final Multimap<ManaCostShard, SpellAbility> sourcesForShards) {
+        final ManaCost toActivate = getManaCostToActivate(filter);
+        final List<ManaCostShard> shards = Lists.newArrayList(toActivate);
+        if (toActivate.getGenericCost() > 0) {
+            shards.add(ManaCostShard.GENERIC);
+        }
+        return shards.stream().allMatch(shard -> sourcesForShards.get(shard).stream()
+                .anyMatch(m -> getManaToActivate(m) == 0 && !m.getHostCard().equals(filter.getHostCard())));
     }
 
     /** A filter that produces no more mana than it costs, so it only changes the color. */
