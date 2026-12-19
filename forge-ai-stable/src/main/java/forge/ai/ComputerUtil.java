@@ -3099,10 +3099,15 @@ public class ComputerUtil {
                 continue;
             }
             for (SpellAbility ab : c.getSpellAbilities()) {
+                if (!ab.isSpell()) {
+                    // only casting the card is on offer here, not activating its abilities
+                    continue;
+                }
                 if (ab.getApi() == null) {
                     // only API-based SAs are supported, other things may lead to a NPE (e.g. Ancestral Vision Suspend SA)
                     continue;
-                } else if (ab.getApi() == ApiType.Mana && "ManaRitual".equals(ab.getParam("AILogic"))) {
+                }
+                if (ab.getApi() == ApiType.Mana && "ManaRitual".equals(ab.getParam("AILogic"))) {
                     // TODO Mana Ritual cards are too complex for the AI to consider casting through a spell effect and will
                     // lead to a stack overflow. Consider improving.
                     continue;
@@ -3111,7 +3116,9 @@ public class ComputerUtil {
                 // at this point, we're assuming that card will be castable from whichever zone it's in by the AI player.
                 abTest.setActivatingPlayer(ai);
                 abTest.getRestrictions().setZone(c.getZone().getZoneType());
-                if (AiPlayDecision.WillPlay == aic.canPlaySa(abTest) && ComputerUtilCost.canPayCost(abTest, ai, false)) {
+                // judging a spell can ask this again about the same spell (an ETB that casts cards from a graveyard)
+                if (protectRecursion(ab, () -> AiPlayDecision.WillPlay == aic.canPlaySa(abTest)
+                        && ComputerUtilCost.canPayCost(abTest, ai, false), false)) {
                     targets.add(c);
                 }
             }
