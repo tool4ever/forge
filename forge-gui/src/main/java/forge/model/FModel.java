@@ -48,7 +48,6 @@ import forge.gamemodes.planarconquest.ConquestUtil;
 import forge.gamemodes.quest.QuestController;
 import forge.gamemodes.quest.QuestWorld;
 import forge.gamemodes.quest.data.QuestPreferences;
-import forge.gamemodes.tournament.TournamentData;
 import forge.gui.FThreads;
 import forge.gui.card.CardPreferences;
 import forge.gui.interfaces.IProgressBar;
@@ -262,8 +261,6 @@ public final class FModel {
         return a;
     });
 
-    // Someone should take care of 2 gauntlets here
-    private static TournamentData tournamentData;
     private static GauntletData gauntletData;
     private static final Supplier<LimitedMatch> limitedMatch = Suppliers.memoize(LimitedMatch::new);
 
@@ -647,10 +644,6 @@ public final class FModel {
     public static IStorage<ThemedChaosDraft> getThemedChaosDrafts() {
         return themedChaosDrafts.get();
     }
-
-    public static TournamentData getTournamentData() { return tournamentData; }
-
-    public static void setTournamentData(TournamentData tournamentData0) { tournamentData = tournamentData0;  }
 
     private static final class CardPoolCache implements Supplier<ItemPool<PaperCard>> {
         private final Supplier<ItemPool<PaperCard>> source;
