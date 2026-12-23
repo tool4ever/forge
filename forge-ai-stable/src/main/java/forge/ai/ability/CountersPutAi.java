@@ -1200,7 +1200,7 @@ public class CountersPutAi extends CountersAi {
         Pattern pattern = Pattern.compile("counters_GE(\\d+)_CHARGE");
 
         int numCharge = source.getCounters(CounterEnumType.CHARGE);
-        CardCollection canTap = CardLists.filter(ai.getCreaturesInPlay(), c -> c.getNetPower() > 0 && c.isUntapped());
+        CardCollection canTap = CardLists.filter(ai.getCreaturesInPlay(), c -> !c.equals(source) && c.getNetPower() > 0 && c.canTap());
         if (canTap.isEmpty()) {
             return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
         }
