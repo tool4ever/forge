@@ -34,6 +34,7 @@ import forge.game.GameType;
 import forge.game.player.Player;
 import forge.game.player.RegisteredPlayer;
 import forge.game.GameOutcome;
+import forge.game.Match;
 import forge.gamemodes.match.HostedMatch;
 import forge.gamemodes.quest.QuestUtil;
 import forge.localinstance.properties.ForgePreferences;
@@ -152,6 +153,13 @@ public class DuelScene extends ForgeScene {
 
     public EnemySprite getEnemy() {
         return enemy;
+    }
+
+    /** The games each side won in the match just played: the player's, then the opponent's. */
+    int[] score() {
+        Match match = hostedMatch.getGame().getMatch();
+        int won = match.getGamesWonBy(humanPlayer.getPlayer());
+        return new int[] {won, (int) match.getOutcomes().stream().filter(o -> !o.isDraw()).count() - won};
     }
 
     public void GameEnd() {
@@ -426,6 +434,8 @@ public class DuelScene extends ForgeScene {
 
     private boolean needsEnemyDeckGeneration() {
         if (chaosBattle) return false;
+        //Sealed events build every opponent's deck before the first match, because their matches with each other are decided by deck strength.
+        if (eventData != null && !arenaBattleChallenge) return Arrays.stream(eventData.participants).anyMatch(eventData::needsOpponentDeck);
         return arenaBattleChallenge || (eventData == null && !enemy.getData().copyPlayerDeck);
     }
 
@@ -446,10 +456,16 @@ public class DuelScene extends ForgeScene {
         new Thread(() -> {
             List<Deck> decks = new ArrayList<>();
             try {
-                EnemyData e = enemy.getData();
-                for (int i = 0; i < 9 && e != null; i++) {
-                    decks.add(!arenaBattleChallenge && e.copyPlayerDeck ? null : generateEnemyDeck(e));
-                    e = e.nextEnemy;
+                if (eventData != null && !arenaBattleChallenge) {
+                    //The opponents' decks are stored on the event participants, there is nothing to hand back in the list.
+                    for (AdventureEventData.AdventureEventParticipant participant : eventData.participants)
+                        eventData.generateOpponentDeck(participant);
+                } else {
+                    EnemyData e = enemy.getData();
+                    for (int i = 0; i < 9 && e != null; i++) {
+                        decks.add(!arenaBattleChallenge && e.copyPlayerDeck ? null : generateEnemyDeck(e));
+                        e = e.nextEnemy;
+                    }
                 }
             } catch (Throwable t) {
                 t.printStackTrace();
