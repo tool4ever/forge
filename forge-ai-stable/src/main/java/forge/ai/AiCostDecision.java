@@ -47,7 +47,6 @@ public class AiCostDecision extends CostDecisionMakerBase {
     @Override
     public PaymentDecision visit(CostAddMana cost) {
         int c = cost.getAbilityAmount(ability);
-
         return PaymentDecision.number(c);
     }
 
@@ -159,12 +158,11 @@ public class AiCostDecision extends CostDecisionMakerBase {
 
     @Override
     public PaymentDecision visit(CostDraw cost) {
-        if (!cost.canPay(ability, player, isEffect())) {
+        List<Player> res = cost.getPotentialPlayers(player, ability);
+        if (res.isEmpty()) {
             return null;
         }
         int c = cost.getAbilityAmount(ability);
-
-        List<Player> res = cost.getPotentialPlayers(player, ability);
 
         PaymentDecision decision = PaymentDecision.players(res);
         decision.c = c;
@@ -173,9 +171,6 @@ public class AiCostDecision extends CostDecisionMakerBase {
 
     @Override
     public PaymentDecision visit(CostPromiseGift cost) {
-        if (!cost.canPay(ability, player, isEffect())) {
-            return null;
-        }
         List<Player> res = cost.getPotentialPlayers(player, ability);
         // I should only choose one of these right?
         // TODO Choose the "worst" player.
@@ -603,7 +598,10 @@ public class AiCostDecision extends CostDecisionMakerBase {
 
         CardCollectionView typeList;
         if (cost.payCostFromSource()) {
-            typeList = new CardCollection(ability.getHostCard());
+            if (!source.isInPlay()) {
+                return null;
+            }
+            typeList = new CardCollection(source);
         } else {
             typeList = CardLists.getValidCards(player.getCardsIn(ZoneType.Battlefield), cost.getType().split(";"), player, source, ability);
         }
@@ -821,6 +819,9 @@ public class AiCostDecision extends CostDecisionMakerBase {
         }
 
         if (!cost.payCostFromSource()) {
+            if (!source.isInPlay()) {
+                return null;
+            }
             CardCollectionView typeList;
             if (type.equals("OriginalHost")) {
                 typeList = new CardCollection(ability.getOriginalHost());
