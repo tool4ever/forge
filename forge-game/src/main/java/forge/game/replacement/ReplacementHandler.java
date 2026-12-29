@@ -19,6 +19,7 @@ package forge.game.replacement;
 
 import java.util.*;
 
+import com.google.common.collect.Maps;
 import forge.game.card.*;
 import forge.game.phase.PhaseType;
 
@@ -100,6 +101,7 @@ public class ReplacementHandler {
             if (table != null && table.containsColumn(ZoneType.Battlefield)) {
                 entering = Sets.newHashSet(Iterables.concat(table.column(ZoneType.Battlefield).values()));
             }
+            game.getStaticEffects().clearStaticEffectsOfLKI(preList, Maps.newHashMap());
             game.getAction().checkStaticAbilities(false, Sets.newHashSet(), preList, entering);
 
             runParams.put(AbilityKey.Affected, affectedLKI);
