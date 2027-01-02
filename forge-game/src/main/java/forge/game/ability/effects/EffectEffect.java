@@ -317,8 +317,6 @@ public class EffectEffect extends SpellAbilityEffect {
 
             if (duration == null || !duration.equals("Permanent")) {
                 addUntilCommand(sa, () -> game.getAction().exileEffect(eff), controller);
-                // a copy of the game rebuilds the end of the effect from this
-                eff.setSVar("EffectDuration", duration == null ? "EndOfTurn" : duration);
             }
 
             if (sa.hasParam("ImprintOnHost")) {

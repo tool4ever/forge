@@ -523,7 +523,7 @@ public class PlayEffect extends SpellAbilityEffect {
             eff.copyChangedTextFrom(hostCard);
         }
 
-        endEffectAtEndOfTurn(game, eff);
+        game.getEndOfTurn().addUntil(() -> game.getAction().exileEffect(eff));
 
         tgtSA.addRollbackEffect(eff);
 

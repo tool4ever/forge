@@ -477,14 +477,9 @@ public class PaperCard implements Comparable<IPaperCard>, InventoryItemFromSet, 
         return this;
     }
 
-    // cached because every Card built from this printing, AI copies included, asks for it
-    private transient String normalizedName;
-
     @Override
     public String getImageKey(boolean altState) {
-        if (normalizedName == null) {
-            normalizedName = StringUtils.stripAccents(name);
-        }
+        String normalizedName = StringUtils.stripAccents(name);
         String imageKey = ImageKeys.CARD_PREFIX + normalizedName + CardDb.NameSetSeparator
                 + edition + CardDb.NameSetSeparator + artIndex;
         if (altState) {
