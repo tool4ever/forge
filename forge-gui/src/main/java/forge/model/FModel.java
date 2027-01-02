@@ -36,7 +36,6 @@ import forge.game.GameFormat;
 import forge.game.GameType;
 import forge.game.card.CardUtil;
 import forge.game.spellability.Spell;
-import forge.gamemodes.gauntlet.GauntletData;
 import forge.gui.GuiBase;
 import forge.gui.download.CdnUuidCache;
 import forge.gamemodes.limited.LimitedMatch;
@@ -262,7 +261,6 @@ public final class FModel {
         return a;
     });
 
-    private static GauntletData gauntletData;
     private static final Supplier<LimitedMatch> limitedMatch = Suppliers.memoize(LimitedMatch::new);
 
     private static final Supplier<QuestController> quest = Suppliers.memoize(QuestController::new);
@@ -610,14 +608,6 @@ public final class FModel {
 
     public static IStorage<CardBlock> getBlocks() {
         return blocks.get();
-    }
-
-    public static GauntletData getGauntletData() {
-        return gauntletData;
-    }
-
-    public static void setGauntletData(final GauntletData data0) {
-        gauntletData = data0;
     }
 
     public static LimitedMatch getLimitedMatch() {
